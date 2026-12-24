@@ -2,9 +2,9 @@
 
 ## 0. Build contract: edit the design, regenerate the outputs
 
-This file is the tutorial’s Makefile in spirit: it declares the inputs, design rules, dependencies, and acceptance checks. It is not itself an executable build or a promise of byte-for-byte identical prose. `README.md` is a generated publication artifact, not a second source of truth.
+This file is the tutorial’s Makefile in spirit: it declares the inputs, design rules, dependencies, and acceptance checks. It is not itself an executable build or a promise of byte-for-byte identical prose. `article-<LLM identifier>.md` is a generated publication artifact, not a second source of truth.
 
-1. Start here for every correction or design change, even if it is first noticed in `README.md`. Record the correction in the relevant requirement, reference row, or acceptance check. Add or update evidence when the change makes a factual claim.
+1. Start here for every correction or design change, even if it is first noticed in `article-<LLM identifier>.md`. Record the correction in the relevant requirement, reference row, or acceptance check. Add or update evidence when the change makes a factual claim.
 2. Follow the dependency graph in §7. Revise any affected upstream design or evidence, then regenerate the affected outputs from this file and the current evidence. Do not patch the final article independently. Check both embedded listings and their instructions for drift.
 3. Review the generated diff, run the affected checks in §6, and record the results and any stale downstream work. Preserve human-approved wording where it still satisfies the design; regeneration need not rewrite unchanged sections for style.
 4. Commit the design change, regenerated outputs, and verification record together when they are ready. If only the design is ready, explicitly mark downstream outputs stale. Never silently treat a stale artifact as current.
@@ -15,12 +15,15 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 
 - Working title: *Talking to the Outside World: Exploring Serial Communication on the ZX Spectrum Next*.
 - Supported path: standalone ZX Spectrum Next KS3 Issue 5, core 3.03.03, no internal Pi Zero accelerator, UART1 through the left joystick connector, verified 3.3 V USB–UART adapter, Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux. Issue 5A and older boards/cores are separate compatibility rows, not implied support.
-- `README.md`: magazine-style article. Start with first contact; save the full register and timing treatment for later.
-- `README.md` is the only generated deliverable. Include both complete terminal listings and the verification status in it. Check the divider arithmetic against the machine-readable design table without shipping a test script. Do not generate separate sources, binaries, archives, or test reports for delivery. Readers may save the inline assembly listing locally to build it. Include author-approved licensing information in the article before release.
+- `article-<LLM identifier>.md`: magazine-style article. Start with first contact; save the full register and timing treatment for later.
+- Before generating an article, check what model identifier the runtime actually exposes. Propose that identifier to the user and ask them to confirm it. If the identifier is not available, say so and ask the user to supply one; if the user corrects the proposed identifier, use their replacement. Do not guess a model version or treat the assistant brand as a verified model identifier.
+- Use the exact confirmed or user-supplied filename-safe identifier in `article-<LLM identifier>.md`, without literal angle brackets or quotation marks. If it contains path separators or other unsafe filename characters, ask for a filename-safe form rather than silently changing it. Attribute the identifier honestly in the colophon and collaboration log.
+- `README.md` is the GitHub repository landing page: describe the project, link to available article variants and the design, and summarize verification status. It is not the article and is not overwritten by an article build.
+- The model-specific Markdown article is the only generated deliverable of an article build. Include both complete terminal listings and the verification status in it. Check the divider arithmetic against the machine-readable design table without shipping a test script. Do not generate separate sources, binaries, archives, or test reports for delivery. Readers may save the inline assembly listing locally to build it. Include author-approved licensing information in the article before release.
 
 ## 2. Editorial and attribution rules
 
-### Citation policy for generated `README.md` (required)
+### Citation policy for generated `article-<LLM identifier>.md` (required)
 
 Treat `ARTICLE_DESIGN.md` as internal build instructions, not as a source to cite in the article. Do not output inline citations, footnotes, source labels, section pointers, or tool-generated citation markers that refer to this file (including aliases, attachment IDs, and links to its sections). Apply this rule throughout the published Markdown, including tables, callouts, captions, and reference lists.
 
@@ -133,7 +136,7 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 - **Throughput:** Send a 1,024-byte known payload and capture it for byte-for-byte comparison; record counts, mismatches and observable overflow for BASIC and assembly. Repeat with capture-only and with screen rendering. Do not require BASIC to fail or assembly to succeed; publish only the measured outcome under stated settings. Repeat runs before making comparative claims.
 - **Editorial read-through:** Read the prose without the code blocks, tables, or callouts. Does it still tell a coherent story about the experiment and why each step matters? Then review it as a build guide: can the reader find the exact commands, wiring, source files, and success checks without hunting? Revise if the magazine voice stops after the lead or the prose reads like a test script.
 - **Reader path and complete listings:** Can readers reach the first exchange without reading register tables or assembly? Verify both inline programs are complete and the copy, build, and run instructions match. Record BASIC entry/run, assembly build, and both two-way tests separately; mark unrun checks.
-- **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Review the raw `README.md` and rendered preview for citations or internal design references: only the colophon link allowed by §2 may point to this file. Check that technical links go to the underlying references or verification records. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
+- **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Review the raw `article-<LLM identifier>.md` and rendered preview for citations or internal design references: only the colophon link allowed by §2 may point to this file. Check that technical links go to the underlying references or verification records. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
 - **MIDI, separate installment:** Verify nominal 31,250/8N1 setup across timing modes and measure the actual wire rate. Bench-test a verified MIDI electrical interface separately; test Note On `90 3C 7F` followed by Note Off `80 3C 00`, and check the receiver releases the note. Treat interrupt-driven assembly as future design work rather than an assumed capability of this tutorial.
 
 ## 7. Dependency graph and current readiness
@@ -143,12 +146,18 @@ Stages are revisitable work products, not one-time phases. Each stage can be rev
 | Stage | Depends on | Current readiness |
 |---|---|---|
 | Technical reference and lab contract | Target selection, documentation, measurements when needed | Routing/framing documented; divider math checked; core-status and physical gates open. |
-| Article generation | Reference and lab contract | Regenerate `README.md` with both complete listings and verification status. Omit or qualify unresolved claims. |
+| Article generation | Reference and lab contract | Regenerate `article-<LLM identifier>.md` with both complete listings and verification status. Omit or qualify unresolved claims. |
 | Software and hardware validation | Draft artifacts, target equipment; unresolved reference questions may be tested earlier | No compilation, target runtime, or bench test was performed in this revision. Feed findings back into §4 and regenerate downstream artifacts. |
 | Publication | Reviewed artifacts, passing applicable checks, resolved safety and core gates | Pending. |
 | MIDI continuation | Verified UART baseline and its own interface design | Optional, not a UART release dependency. |
 
 ## 8. AI collaboration and token attribution log
+
+### Design revision: model-specific article filenames
+
+- **Date:** December 24, 2026.
+- **Human direction:** Use a confirmed or author-supplied model identifier in each article filename and reserve `README.md` for the repository overview. The author will rename the previous article to `article-GPT6.2SOL-perplexity.md`; this is an author-supplied filename, not a verified model identity.
+- **AI contribution:** Updated the naming and publication rules and drafted the repository overview. No article was regenerated or delivered in this pass. Token telemetry unavailable.
 
 ### Design revision: one self-contained article
 
