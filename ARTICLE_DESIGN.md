@@ -5,7 +5,7 @@
 This file is the tutorial’s Makefile in spirit: it declares the inputs, design rules, dependencies, and acceptance checks. It is not itself an executable build or a promise of byte-for-byte identical prose. `README.md` is a generated publication artifact, not a second source of truth.
 
 1. Start here for every correction or design change, even if it is first noticed in `README.md`. Record the correction in the relevant requirement, reference row, or acceptance check. Add or update evidence when the change makes a factual claim.
-2. Follow the dependency graph in §7. Revise any affected upstream design or evidence, then regenerate the affected outputs from this file and the current evidence. Do not patch the final article independently. An unaffected companion need not be rebuilt, but check its interface and examples for drift.
+2. Follow the dependency graph in §7. Revise any affected upstream design or evidence, then regenerate the affected outputs from this file and the current evidence. Do not patch the final article independently. Check both embedded listings and their instructions for drift.
 3. Review the generated diff, run the affected checks in §6, and record the results and any stale downstream work. Preserve human-approved wording where it still satisfies the design; regeneration need not rewrite unchanged sections for style.
 4. Commit the design change, regenerated outputs, and verification record together when they are ready. If only the design is ready, explicitly mark downstream outputs stale. Never silently treat a stale artifact as current.
 
@@ -16,10 +16,7 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 - Working title: *Talking to the Outside World: Exploring Serial Communication on the ZX Spectrum Next*.
 - Supported path: standalone ZX Spectrum Next KS3 Issue 5, core 3.03.03, no internal Pi Zero accelerator, UART1 through the left joystick connector, verified 3.3 V USB–UART adapter, Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux. Issue 5A and older boards/cores are separate compatibility rows, not implied support.
 - `README.md`: magazine-style article. Start with first contact; save the full register and timing treatment for later.
-- `src/uart_term.bas`, `src/uart_term.asm`: runnable terminals with the same lab defaults and clearly documented lifecycle. The assembly build uses `sjasmplus`. Generate both complete source files in the same pass as the article and publish them alongside it. Use repository-relative links to the full sources; excerpts are not substitutes.
-- `tests/verify_prescalers.py`: contributor check for the reference clock table, dividers, and displayed errors. Use a single machine-readable table in this design as the input rather than duplicating the values in the test.
-- `tests/bench-results.md` (planned): observations and release evidence; link records back here. `MIDI_INTERFACE.md` is a possible separate installment, not a prerequisite for the UART article.
-- Before public release, name explicit prose and code licenses and include the corresponding license text. Licensing decisions belong to the author.
+- `README.md` is the only generated deliverable. Include both complete terminal listings and the verification status in it. Check the divider arithmetic against the machine-readable design table without shipping a test script. Do not generate separate sources, binaries, archives, or test reports for delivery. Readers may save the inline assembly listing locally to build it. Include author-approved licensing information in the article before release.
 
 ## 2. Editorial and attribution rules
 
@@ -27,7 +24,7 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 
 Treat `ARTICLE_DESIGN.md` as internal build instructions, not as a source to cite in the article. Do not output inline citations, footnotes, source labels, section pointers, or tool-generated citation markers that refer to this file (including aliases, attachment IDs, and links to its sections). Apply this rule throughout the published Markdown, including tables, callouts, captions, and reference lists.
 
-The sole exception is one plain repository-relative link in the collaboration colophon, such as `[Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)`. This is a provenance link, not evidence for a technical claim. When a claim needs a citation, link directly to the applicable external reference or published verification record instead. Keep unresolved claims omitted or explicitly qualified according to the existing evidence rules; removing an internal citation does not verify a claim.
+The sole exception is one plain repository-relative link in the collaboration colophon, such as `[Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)`. This is a provenance link, not evidence for a technical claim. When a claim needs a citation, use a numbered marker pointing to the applicable entry in the bottom-of-page External references section. Keep unresolved claims omitted or explicitly qualified according to the existing evidence rules; removing an internal citation does not verify a claim.
 
 Keep a prominent, short collaboration colophon in the article. Credit the human author for project direction, editorial decisions, and hardware verification actually performed; credit AI assistants for drafting, technical synthesis, and audits actually performed. Link here for the detailed log. For each contribution record date, stage/deliverable, assistant/model identifier as exposed, estimated input and output tokens (or explicitly unavailable telemetry), and the human/AI split. Preserve older entries as historical records, not current validation.
 
@@ -38,6 +35,15 @@ Write the whole tutorial as a retro-maker magazine feature, not a checklist with
 Carry that voice through the build. Before each procedure, explain what it will reveal and why it's worth doing now. Let results raise the next question. Use checkpoints to confirm expected behavior, not as the narrative voice, and never describe an untested result as a bench observation. Keep the collaboration colophon visible without interrupting the opening.
 
 Make practical details easy to scan: keep exact commands in code blocks, wiring in a labeled DB-9 table or diagram beside the connection step, and success checks and likely fixes next to the relevant experiment. Use a compact equipment box for the exact board and core. Put the 3.3 V warning before any wiring. Readers must be able to reach the first exchange without reading register tables, calculating a divider, or studying assembly. Retain the three GitHub alert sidebars: *Serial 101* (`NOTE`), *The Golden Rule of 3.3 V* (`WARNING`), and *Calculating Custom Baud Rates* (`TIP`).
+
+### Bench presentation and sourcing requirements
+
+- Specify an FTDI USB-to-TTL serial adapter with selectable 3.3 V logic. Select 3.3 V and verify TX on the actual unit before attaching the Next; a selector that changes only the power output is not enough. Leave adapter VCC disconnected.
+- Put the whole-project equipment list before the first experiment. At loopback explicitly say only the Pi and FTDI adapter are in use; the Next stays off and disconnected.
+- Print the complete numbered BASIC listing at the BASIC run step and the complete Z80 listing in the optional assembly section. Neither requires a source download.
+- Put all clickable external sources in a numbered **External references** section at the bottom. Use numbered internal anchor links beside the claims they support. This replaces any instruction to link directly to external sources in the running text; the ban on citing this design and its sole collaboration-link exception remain unchanged.
+- After the 3.3 V warning, show two ASCII diagrams beside their respective procedures. Both start with `Raspberry Pi --USB-- [FTDI adapter]`. The first shows the adapter TX-to-RX jumper and the disconnected Next. In the second, continue rightward to the Next left DB-9: adapter TX to Next RX (pin 9), adapter RX from Next TX (pin 7), and GND to GND (pin 8). Mark adapter VCC, Next +5 V (pin 5), and CTS (pin 6) not connected. Retain the orientation, voltage, and continuity checks beside the diagram.
+- When the BASIC terminal first runs, mention that it reads the active video timing to match the Pi at 115,200. Return to this in a later section titled “Why does video timing affect serial?” Connect a worked divider example to garbled text after changing timing and explain why rerunning the terminal helps. Keep the full table and the MIDI aside as optional reference material.
 
 ## 4. Technical reference and evidence status
 
@@ -113,20 +119,20 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 
 1. Title, magazine lead, and visible byline/AI colophon. Start with the familiar joystick socket and the experiment, not commands or expected output. Include the single collaboration-log link allowed by §2; do not cite this design as a source.
 2. Make the adapter talk to itself first: explain why proving loopback before connecting the Spectrum saves a troubleshooting step. Give the scope, equipment, 3.3 V warning, and adapter-only loopback with a visible success check.
-3. Give the adapter a second machine to talk to. Place the labeled DB-9 crossover and the link to [the complete NextBASIC terminal](src/uart_term.bas) where readers need them. Give exact loading and running instructions. Send `HELLO NEXT` and get `Z` back as a two-way checkpoint. Put recovery, the quit key, and what it restores next to the run instructions.
+3. Give the adapter a second machine to talk to. Place the labeled DB-9 crossover and the full numbered BASIC listing where readers need them. Give exact loading and running instructions. Send `HELLO NEXT` and get `Z` back as a two-way checkpoint. Put recovery, the quit key, and what it restores next to the run instructions.
 4. Change one thing: send the same message with a trailing newline and compare the display. Use the extra byte to explain what the UART receives versus what the terminal renders. Then explain 8N1, routing versus UART selection, receive-ready/TX acceptance, and the empty-read distinction. Keep register maps and deeper FIFO caveats out of the first-exchange path.
 5. Put troubleshooting near its symptoms: no device, no loopback, one-way link, garbled text, or dropped burst data. Give a check and an expected result for each. Keep extended burst diagnostics in the optional material.
-6. Offer assembly as another way to run the same experiment. Link [the complete assembly source](src/uart_term.asm) rather than maintaining an independent second listing. Include the exact assembler invocation, actual artifact, matching load and launch instructions, quit control and what it restores, full 16-bit I/O addresses via `BC`, and annotated polling. A `.bin` build must not be described as a `.nex` launch. Explain what work assembly removes; publish speed comparisons only when measured.
+6. Offer assembly as another way to run the same experiment. Print the complete assembly source and tell readers to save it locally as `uart_term.asm` before building. Include the exact assembler invocation, actual artifact, matching load and launch instructions, quit control and what it restores, full 16-bit I/O addresses via `BC`, and annotated polling. A `.bin` build must not be described as a `.nex` launch. Explain what work assembly removes; publish speed comparisons only when measured.
 7. Finish with divider math: master clock, upper chunk clearing, and examples at 115,200 and 31,250. Preview MIDI as a separate electrical interface, not a TTL crossover with a different baud rate.
 
 ## 6. Re-runnable acceptance checks
 
 - **Reference:** Tie each safety- or behavior-sensitive assertion to release-specific evidence or a documented open item. Verify all divider values and rounded errors from §4D; check the largest nominal MIDI error is below 0.1% as a design margin, not as proof of MIDI interoperability.
-- **Software:** Load the BASIC file using the published instructions on target NextZXOS; verify listing syntax and actual behavior, not just line numbers. Assemble with `sjasmplus --nologo --msg=war src/uart_term.asm`; require zero errors/warnings and verify the configured program output through the listing/disassembly (e.g. `ED 91 0B A1` for `NEXTREG $0B,$A1`). Verify launch and quit, RX of `0x00`, stale divider upper bits, prior flow control enabled, and normal teardown. Document any emulator-only evidence separately.
+- **Software:** Enter and run the inline BASIC listing using the published instructions on target NextZXOS; verify listing syntax and actual behavior, not just line numbers. Assemble with `sjasmplus --nologo --msg=war uart_term.asm`; require zero errors/warnings and verify the configured program output through the listing/disassembly (e.g. `ED 91 0B A1` for `NEXTREG $0B,$A1`). Verify launch and quit, RX of `0x00`, stale divider upper bits, prior flow control enabled, and normal teardown. Document any emulator-only evidence separately.
 - **Bench:** Record board revision, core, NextZXOS, video mode, CPU speed, exact adapter, and host setup. Verify breakout continuity and signal levels, adapter loopback, bidirectional numbered or otherwise distinguishable payloads for both terminals, and return of normal joystick behavior. Resolve TX accepted versus truly idle and characterize RX capacity/status independently of screen rendering.
 - **Throughput:** Send a 1,024-byte known payload and capture it for byte-for-byte comparison; record counts, mismatches and observable overflow for BASIC and assembly. Repeat with capture-only and with screen rendering. Do not require BASIC to fail or assembly to succeed; publish only the measured outcome under stated settings. Repeat runs before making comparative claims.
 - **Editorial read-through:** Read the prose without the code blocks, tables, or callouts. Does it still tell a coherent story about the experiment and why each step matters? Then review it as a build guide: can the reader find the exact commands, wiring, source files, and success checks without hunting? Revise if the magazine voice stops after the lead or the prose reads like a test script.
-- **Reader path and companions:** Can a reader reach the first two-way exchange without a register table, divider calculation, or assembly listing? Check that both relative source links resolve, both standalone sources are complete, and all published commands match the actual artifacts. Record BASIC load, assembly build, and the two-way test for each terminal separately; mark unrun checks. If a companion is missing or stale, label the article a preview.
+- **Reader path and complete listings:** Can readers reach the first exchange without reading register tables or assembly? Verify both inline programs are complete and the copy, build, and run instructions match. Record BASIC entry/run, assembly build, and both two-way tests separately; mark unrun checks.
 - **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Review the raw `README.md` and rendered preview for citations or internal design references: only the colophon link allowed by §2 may point to this file. Check that technical links go to the underlying references or verification records. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
 - **MIDI, separate installment:** Verify nominal 31,250/8N1 setup across timing modes and measure the actual wire rate. Bench-test a verified MIDI electrical interface separately; test Note On `90 3C 7F` followed by Note Off `80 3C 00`, and check the receiver releases the note. Treat interrupt-driven assembly as future design work rather than an assumed capability of this tutorial.
 
@@ -137,12 +143,26 @@ Stages are revisitable work products, not one-time phases. Each stage can be rev
 | Stage | Depends on | Current readiness |
 |---|---|---|
 | Technical reference and lab contract | Target selection, documentation, measurements when needed | Routing/framing documented; divider math checked; core-status and physical gates open. |
-| Article and companion generation | Reference and lab contract | Design revised; existing article and terminal drafts have not been reconciled with this revision. Regenerate affected outputs and check companion interfaces before publication. Drafting can proceed with unresolved claims omitted or labeled. |
+| Article generation | Reference and lab contract | Regenerate `README.md` with both complete listings and verification status. Omit or qualify unresolved claims. |
 | Software and hardware validation | Draft artifacts, target equipment; unresolved reference questions may be tested earlier | No compilation, target runtime, or bench test was performed in this revision. Feed findings back into §4 and regenerate downstream artifacts. |
 | Publication | Reviewed artifacts, passing applicable checks, resolved safety and core gates | Pending. |
 | MIDI continuation | Verified UART baseline and its own interface design | Optional, not a UART release dependency. |
 
 ## 8. AI collaboration and token attribution log
+
+### Design revision: one self-contained article
+
+- **Date:** December 24, 2026.
+- **Assistant/model:** Perplexity; GPT-6.2 Sol (author-supplied, not independently verified). Token telemetry unavailable.
+- **Human direction:** Eliminate separate generated deliverables and put all code in the article.
+- **AI contribution:** Revised the output contract, listing placement, build instructions, and review checks. Historical entries below describe prior passes, not current requirements. Article regeneration is pending.
+
+### Design revision: illustrated bench walkthrough
+
+- **Date:** December 24, 2026.
+- **Assistant/model:** Perplexity; GPT-6.2 Sol (author-supplied identifier, not independently verified). Token telemetry unavailable.
+- **Human direction:** Approved the six editorial changes and specified that the second diagram must show the Raspberry Pi and USB link on the left.
+- **AI contribution:** Recorded the FTDI requirement, equipment sequence, inline BASIC listing, numbered end references, matching ASCII diagrams, and video-timing narrative. Article regeneration and testing remain pending.
 
 ### Design revision: magazine voice throughout the UART article
 
