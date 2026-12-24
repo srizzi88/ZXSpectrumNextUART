@@ -1,8 +1,8 @@
 # Talking to the Outside World: Exploring Serial Communication on the ZX Spectrum Next
 
-Fire is a useful thing for a joystick to say. It’s less useful if you want to tell a Raspberry Pi how your afternoon is going. The left joystick socket on the Spectrum Next has another job, though: the Next can route a serial port through it. Unplug the joystick, give the socket a different assignment, and the same connector can carry the letters of a message.
+The left joystick port on the ZX Spectrum Next can also serve as a serial port. In this tutorial, you’ll use it to send text between a Spectrum Next and a Raspberry Pi.
 
-That’s an appealing trick because there’s so little between the two machines. The Pi gets a USB adapter; the Next gets three wires. The rest of the experiment is finding out what those wires are carrying, one small exchange at a time.
+First, you’ll test the Pi’s USB serial adapter on its own. Then you’ll connect it to the Next with three wires and use a short NextBASIC program to send and receive characters. A complete Z80 assembly version is included for readers who want to try the same exchange at the register level.
 
 *Collaboration, 24 December 2026.* The author chose the experiment and shaped the article’s voice, diagrams, and self-contained format. Perplexity wrote this revision and integrated the two listings. LLM identifier: `GPT-6.2 Sol` (author-supplied, not independently verified). Token telemetry is unavailable. [Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)
 
@@ -17,9 +17,9 @@ That’s an appealing trick because there’s so little between the two machines
 >
 > Select 3.3 V logic and verify the actual adapter’s TX level before connecting it to the Next. Check the exact adapter’s documentation: a 3.3 V power output, or a jumper that only changes that output, doesn’t establish the TX logic level. Never connect 5 V logic, raw RS-232, adapter VCC, or the joystick port’s +5 V contact. If you can’t verify the board’s contact numbering and the adapter’s signal level, stop after adapter-only loopback.
 
-## A message that goes nowhere
+## Test the adapter with a loopback
 
-For the first experiment, the Pi and the FTDI adapter are all we need. Leave the Spectrum off and disconnected. A little jumper gives the adapter’s outgoing signal a way back into its own receiver. If a message can’t make that trip, there’s no reason to introduce another computer into the mystery.
+Leave the Spectrum off and disconnected. A loopback jumper connects the adapter’s transmit pin (TX) to its receive pin (RX), so the Pi should receive exactly what it sends. This checks the adapter and the Pi’s serial setup before you wire up the Next.
 
 ```text
 Raspberry Pi --USB-- [FTDI adapter]
@@ -46,9 +46,9 @@ printf '%s' 'HELLO NEXT' > "$PORT"
 
 The first window should show `HELLO NEXT`, without a newline. If no device appears, compare the device list before and after plugging in. If the device opens but the words don’t return, check the jumper and both paths. For `Permission denied`, inspect the node with `ls -l "$PORT"`; if it belongs to `dialout`, ask your administrator to add you to that group and log out and back in. Use your normal account for the experiment.
 
-## Give the Pi someone to talk to
+## Connect the adapter to the Spectrum Next
 
-The loopback jumper made one wire do the whole job. With two machines, a reply needs its own path. Each transmitter talks to the other machine’s receiver, and both machines need the same ground reference. The arrows are easier to follow than the names.
+Cross the two signal wires: connect each device’s TX pin to the other device’s RX pin. Connect their grounds as well so both devices use the same voltage reference.
 
 Stop `cat` with Ctrl-C, unplug the adapter, keep the Next off, and remove the jumper. Verify contact numbering and continuity on the actual mating breakout. The mating face and solder side are mirror views. Confirm ground and +5 V on the exact board; if the mapping or signal level is uncertain, don’t connect it. This diagram shows signal connections, not the physical arrangement of the pins. [2](#ref-2)
 
@@ -113,7 +113,7 @@ The listing should show `HELLO NEXT[10]`. The extra byte is a line feed, but the
 
 After the reply comes through, press `!` to restore the saved joystick route and check that the joystick behaves as before. The UART selector, divider, and frame stay changed; decode is untouched. If you interrupt BASIC with Break after setup, use `REG 11,oldroute` while that variable is intact, or substitute the decimal number you copied down. Don’t quit mid-transfer: the listing doesn’t check that the last bit has left the wire.
 
-## What the wire knows about a letter
+## How the UART sends and receives bytes
 
 > [!NOTE]
 > **Serial 101**
@@ -133,7 +133,7 @@ An empty read and a received zero can both return zero. That’s why the program
 
 ## Why does video timing affect serial?
 
-The Pi didn’t change its mind about 115,200. But if you change the Next’s video timing, the master clock feeding its UART divider can change. Keeping the old divider would then change the rate on the wire. That gives the earlier advice a reason: rerunning the terminal reads the new timing mode and selects the corresponding divider. [4](#ref-4) [6](#ref-6)
+Changing the Next’s video timing can change the master clock that feeds its UART divider. If the divider stays the same, the actual baud rate changes even though the Pi is still set to 115,200. Restarting the terminal reads the new timing mode and sets the matching divider. [4](#ref-4) [6](#ref-6)
 
 > [!TIP]
 > **Calculating Custom Baud Rates**
@@ -162,7 +162,7 @@ Write all three pieces of divider `d`: `0x50 | ((d >> 14) & 7)` to `0x153B`, the
 
 ## The same conversation in assembly
 
-BASIC already got the message through. Assembly lets us ask a different question: what changes when the interpreter isn’t involved in every poll? The UART still waits for bytes, and printing them still costs time. This version loads the full 16-bit I/O addresses into `BC` because the status and receive ports both end in `3B`.
+The assembly version performs the same exchange without interpreting BASIC on each status check. It still has to wait for the UART and spend time printing incoming characters. This version loads the full 16-bit I/O addresses into `BC` because the status and receive ports both end in `3B`.
 
 Save the complete listing below as `uart_term.asm` and run the assembler from that directory:
 
