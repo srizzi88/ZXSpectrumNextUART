@@ -1,23 +1,21 @@
 # Talking to the Outside World: Exploring Serial Communication on the ZX Spectrum Next
 
-The joystick socket usually listens for a fire button. Put it in serial mode and it can carry a conversation instead. In this lab, a Raspberry Pi sends `HELLO NEXT`, the Spectrum puts it on screen, and a keypress on the Next makes the return trip. No network stack, no internal Pi accelerator: just three wires and two machines that agree on how to send a byte.
+Send `HELLO NEXT` from the Raspberry Pi. On the Spectrum, look for those ten characters. Now tap `Z` on the Spectrum. That one letter should appear on the Pi. The surprise isn’t what the computers said. It’s where they said it: through the socket you’d normally plug a joystick into.
 
-*Collaboration colophon — 24 December 2026.* The human author set the experiment, hardware scope, and editorial direction. Perplexity drafted this article, synthesized the register references, wrote the NextBASIC demonstration, and recomputed the divider table. Assistant: Perplexity. LLM identifier: `GPT-6.2 Sol` (supplied by the author; not independently verified). Input and output token telemetry is unavailable. No new hardware results are claimed. [Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)
+That’s our first experiment. Before the two machines meet, we’ll make the Pi’s adapter talk to itself. Then we’ll give it someone else to talk to.
 
-## First contact
+*Collaboration, 24 December 2026.* The human author chose the hardware experiment, set the magazine direction, and requested complete terminal sources alongside the article. Perplexity wrote this story-first draft, checked its commands against the companion sources, and recalculated the divider table. LLM identifier: `GPT-6.2 Sol` (author-supplied; not independently verified). Token telemetry is unavailable. The exchanges below are expected results, not recorded bench observations. [Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)
 
-This preview targets a standalone ZX Spectrum Next KS3 Issue 5 on core 3.03.03, using UART1 on the left joystick connector. On the other end is a Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux. The [System/Next distribution notes](https://www.specnext.com/latestdistro/) identify that board and core pairing. Issue 5A and older hardware or cores are not covered by this test plan.
+## 1. Make the Pi hear itself
 
-You’ll need a DB-9 breakout that mates with the Next, three signal wires, a multimeter for continuity and voltage checks, and a USB–UART adapter with documented 3.3 V logic. This is a draft procedure: the target-board pinout and physical setup still need bench sign-off. If you can’t verify the board orientation and signal levels, stop after adapter-only loopback.
+> What you’ll need: a standalone ZX Spectrum Next KS3 Issue 5 on core 3.03.03, no internal Pi Zero accelerator, a Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux, a USB–UART adapter with verified 3.3 V signals, a mating DB-9 breakout, three wires, and a multimeter. See the [System/Next distribution notes](https://www.specnext.com/latestdistro/) for the target board/core pairing. Issue 5A and older hardware or cores aren’t covered here.
 
 > [!WARNING]
-> **The Golden Rule of 3.3 V.** Use 3.3 V serial logic, never 5 V logic or raw RS-232. A 3.3 V supply pin or jumper label doesn’t tell you what voltage the adapter drives on TX. Check the exact adapter’s specifications and its actual TX level before connecting it to the Next. Do not connect adapter VCC or the joystick socket’s +5 V pin.
+> **The Golden Rule of 3.3 V**
+>
+> Use 3.3 V serial logic only. Do not connect 5 V logic, raw RS-232, adapter VCC, or the joystick port’s +5 V contact. Check the exact adapter’s documentation and verify the actual unit’s TX signal level: a 3.3 V power pin or jumper label isn’t proof. The actual Issue 5 pin orientation and signal levels still need bench sign-off. If you can’t verify them on your setup, stop after adapter-only loopback.
 
-### Prove the adapter first
-
-Leave the Next disconnected. Plug the adapter into the Pi and identify the new device under `/dev/serial/by-id/` if available; otherwise compare `/dev/ttyUSB*` before and after plugging it in. If opening it gives `Permission denied`, check the node’s group with `ls -l`. On a Debian setup where the node belongs to `dialout`, have an administrator add your account to that group and log out and back in. The serial commands themselves should run as your normal user.
-
-Jumper the adapter’s own TX to its RX. In the first shell, set `PORT` to the verified device (the value below is an example):
+Leave the Spectrum disconnected. Plug the adapter into the Pi and note which device appears. Prefer a unique `/dev/serial/by-id/` entry if available; `/dev/ttyUSB0` below is only an example. With the adapter unplugged, jumper its TX to its RX, then plug it back in. In the first shell:
 
 ```sh
 PORT=/dev/ttyUSB0
@@ -25,98 +23,86 @@ stty -F "$PORT" 115200 cs8 -cstopb -parenb raw -echo -crtscts -ixon -ixoff
 cat "$PORT"
 ```
 
-In a second shell, set `PORT` to the same device:
+In a second shell, set `PORT` to the same verified device:
 
 ```sh
 PORT=/dev/ttyUSB0
 printf '%s' 'HELLO NEXT' > "$PORT"
 ```
 
-The first shell should show exactly `HELLO NEXT`, with no appended newline. `cat` blocks while it waits for bytes; stop it with Ctrl-C. Remove the loopback jumper before making the crossover.
+Checkpoint: the first shell shows `HELLO NEXT`, without a newline. `cat` waits for more bytes until you stop it with Ctrl-C. If you see nothing, check that both shells use the same device and that the jumper joins TX and RX. If you get `Permission denied`, inspect the node with `ls -l "$PORT"`. If its group is `dialout`, ask your administrator to add your account to that group, then log out and back in. Run the lab as your normal user.
 
-### Make the crossover
+## 2. Give the Spectrum a line
 
-With the Next off and the adapter unplugged, identify the numbered contacts on the mating breakout and check continuity from each contact to its terminal. The mating face and solder side are mirror views: don’t count pins from an unlabeled drawing. Confirm pin 8 is ground and pin 5 is the +5 V contact for the exact board; if the mapping can’t be confirmed, don’t attach the adapter. The [Joystick I/O register reference](https://wiki.specnext.com/index.php/Joystick_I/O_Mode_Register) describes the signal assignment; it isn’t a physical inspection of your board.
+Stop `cat`, unplug the adapter, turn off the Next, and remove the loopback jumper. Verify contact numbering on the actual mating breakout and check continuity from contact to terminal. A mating-face view and a solder-side view are mirror images. Confirm the ground and +5 V contacts on the exact board; if you can’t establish the orientation or voltage levels, don’t connect the adapter. The [Joystick I/O reference](https://wiki.specnext.com/index.php/Joystick_I/O_Mode_Register) gives the signal assignments, not a physical inspection of your setup.
 
-| Left joystick contact | Next signal | Adapter connection |
+| Left joystick DB-9 contact | Signal at the Next | Connect to |
 |---|---|---|
-| 7 | TX output | RX |
-| 9 | RX input | TX |
-| 8 | Signal ground | GND |
-| 6 | Active-low CTS input | None |
-| 5 | +5 V | None |
+| 7 | TX output | Adapter RX |
+| 9 | RX input | Adapter TX |
+| 8 | Signal ground | Adapter GND |
+| 6 | Active-low CTS | Leave open |
+| 5 | +5 V | Leave open |
 
-Leave adapter VCC disconnected and don’t attempt an RTS connection: the joystick UART route exposes CTS, not a matching RTS output. Once the checks pass, power up and reapply the host settings above. Keep the first shell’s reader open for the return test.
+Leave adapter VCC open too. There’s no joystick RTS output to wire up. After the checks, power up, reconnect the adapter, confirm its device name again, and restart `stty` and `cat` in the first shell.
 
-### Send a byte from each end
+Open the [complete NextBASIC terminal](src/uart_term.bas). It’s a plain-text listing: enter its numbered lines at the NextBASIC prompt as program lines, then type `RUN`. Don’t try to load the text as a tokenized BASIC save. Copy down the saved route number the program prints. If it reports that UART decode is disabled, stop: the program hasn’t switched the port and doesn’t change decode. The listing’s syntax and behavior still need a target load test; see the [NextBASIC command reference](https://wiki.specnext.dev/NextBASIC).
 
-Use NextBASIC on the Next. First run this listing to configure the link. Copy down the original route printed on screen; the program leaves the serial route active for the direct commands that follow. The [NextBASIC command reference](https://wiki.specnext.dev/NextBASIC) covers `REG`, `IN`, and `OUT`. This listing has not been loaded or executed on the target.
+Send `HELLO NEXT` again from the second Pi shell. Checkpoint: this time the words should appear on the Spectrum. If they’re garbled, confirm 115,200 and 8N1 at both ends. If you changed video timing, exit and rerun the terminal so it picks the new divider. If there’s nothing at all, check the crossover and ground before investigating routing, decode, or framing.
 
-```basic
-10 LET oldroute=REG 11
-20 PRINT "Original route: ";oldroute
-30 IF INT ((REG 131)/16)-2*INT ((REG 131)/32)=0 THEN PRINT "UART decode disabled": STOP
-40 LET m=(REG 17)-8*INT ((REG 17)/8)
-45 LET t$="243248256260269278286234"
-50 LET d=VAL (t$(3*m+1 TO 3*m+3))
-60 OUT 5435,80
-70 OUT 5179,d-128*INT (d/128)
-80 OUT 5179,128+INT (d/128)
-90 OUT 5691,24
-100 REG 11,161
+## 3. Send a letter back
+
+Tap `Z` on the Next. Checkpoint: look for `Z` in the Pi’s `cat` window. If only one direction works, inspect each TX-to-RX leg independently and check the ground. Then check left-port routing, UART1 selection, decode, framing, flow control, and the timing-derived divider. Test with different payloads in the two directions so it’s clear which machine sent what.
+
+Now try a tiny variation from the second Pi shell:
+
+```sh
+printf 'HELLO NEXT\n' > "$PORT"
 ```
 
-Send `HELLO NEXT` from the Pi again. To see the text on the Next as it arrives, add these lines before the exchange and `RUN` the combined listing instead of using the setup alone:
+The BASIC terminal should show `HELLO NEXT[10]`. The extra byte arrived; the program chose to print its decimal value in brackets rather than start a new screen line. A received zero likewise appears as `[0]`. This is a useful distinction: the UART delivers bytes; the terminal decides what they look like.
 
-```basic
-110 LET k$=INKEY$
-120 IF k$="" THEN GO TO 150
-130 IF k$="!" THEN GO TO 190
-140 LET s=IN 4923: IF INT (s/2)-2*INT (s/4)=0 THEN OUT 4923,CODE k$
-150 LET s=IN 4923
-160 IF s-2*INT (s/2)=0 THEN GO TO 110
-170 LET b=IN 5179: IF b>=32 AND b<=126 THEN PRINT CHR$ b;: GO TO 110
-180 PRINT "[";b;"]";: GO TO 110
-190 REG 11,oldroute
-```
+Press `!` after the exchange to restore the previous joystick route. The selector, divider, and frame remain changed; decode is untouched. Check that the joystick works as before. If you use BASIC Break after setup, type `REG 11,oldroute` while the saved variable is intact, or substitute the decimal number you copied down. Don’t quit mid-transfer: neither terminal verifies that the last bit has left the wire, and pending bytes can be lost.
 
-> Checkpoint: The Next displays `HELLO NEXT`. Tap `Z` on the Next; the Pi’s reader should show `Z`. Wait until you see it before pressing `!` to quit. These are expected results, not a recorded hardware pass.
-
-This is a low-rate demonstration, not a buffered terminal. Hold a key and it may repeat; a keystroke seen while TX cannot accept a byte is skipped. Nonprintable receive bytes appear as decimal values in brackets, so a received zero shows as `[0]`. For the checkpoint, send short printable messages and tap one key at a time.
-
-## What the three wires are doing
+## What just happened?
 
 > [!NOTE]
-> **Serial 101.** A UART converts bytes to timed bits and back. At 115,200 baud with 8N1 framing, each byte takes one start bit, eight data bits, no parity bit, and one stop bit. Both ends must agree on rate and framing. One end’s TX is the other end’s RX; the ground wire gives both signals a common reference.
+> **Serial 101**
+>
+> A UART turns a byte into timed bits and back again. In 8N1, each byte travels with one start bit, eight data bits, no parity bit, and one stop bit. Both devices agree on the timing and framing. Crossing TX to RX gives each transmitter a listener; the ground wire gives both signals a common reference.
 
-Routing and selection are separate. `NextReg 0x0B = 0xA1` enables I/O mode and routes UART1 to the left joystick port; `0xB1` is the documented right-port variant, not this lab’s setting. Enable only one route at a time. `NextReg 0x83` bit 4 must also be set for the CPU to reach the internal UART ports. The listing reports disabled decode rather than changing the register. See the [TBBlue register reference](https://gitlab.com/thesmog358/tbblue/-/blob/master/docs/extra-hw/io-port-system/registers.txt).
+The socket route and the CPU’s UART selection are separate. `NextReg 0x0B = 0xA1` puts UART1 on the left joystick connector. `NextReg 0x83` bit 4 must be set for the CPU to reach the internal UART ports. The terminal checks that bit rather than changing it. The [TBBlue register reference](https://gitlab.com/thesmog358/tbblue/-/blob/master/docs/extra-hw/io-port-system/registers.txt), [UART Control](https://wiki.specnext.dev/UART_Control), and [UART Frame](https://wiki.specnext.dev/UART_Frame) document the controls.
 
-| Port | What the program does |
+| Port | Job |
 |---|---|
-| `0x153B` (5435) | Selects UART1 and writes divider bits 16:14. `0x40` alone selects UART1 but leaves those bits unchanged. |
-| `0x143B` (5179) | Writes the two lower divider chunks during setup; reads pop one received byte. An empty read also returns zero, so check receive-ready first. |
-| `0x163B` (5691) | Writes `0x18` for 8N1 without hardware flow control. Bit 7 is a persistent reset control, not a momentary pulse. The demo doesn’t use it or deliberately flush queued bytes. |
-| `0x133B` (4923) | Reads status; writes offer a transmit byte. Use bit 0 for receive-ready and wait for bit 1 to clear before offering a byte. Bit 1 is not a wire-idle test. |
+| `0x153B` | Select UART1 and set the high divider bits. `0x40` alone selects UART1 but leaves those bits unchanged. |
+| `0x143B` | Write the remaining divider bits during setup; read one received byte during the exchange. |
+| `0x163B` | Write `0x18` for 8N1 without hardware flow control. The terminal doesn’t deliberately reset or flush the FIFOs. |
+| `0x133B` | Read bit 0 for receive-ready; wait for bit 1 to clear before writing a TX byte to this port. Bit 1 is not a wire-idle indication. |
 
-See the [UART Control](https://wiki.specnext.dev/UART_Control), [UART Frame](https://wiki.specnext.dev/UART_Frame), and [SpecNext I/O port references](https://www.specnext.com/tbblue-io-port-system/). The [newer UART implementation account](https://kliveide.net/en/under-the-hood/emulator-internals/next-uart/) and [legacy port notes](https://github.com/MrKWatkins/ZXSpectrumNextTests/blob/develop/ports.txt) are comparison material; FIFO capacities and a reliable drain condition need target-core verification.
+Why check receive-ready first? An empty data-port read returns zero, and so does a successful read of a received zero. The status check is what tells you whether there was a byte to display. The [newer implementation account](https://kliveide.net/en/under-the-hood/emulator-internals/next-uart/) and [legacy port notes](https://github.com/MrKWatkins/ZXSpectrumNextTests/blob/develop/ports.txt) are comparison material; FIFO capacity and a trustworthy TX-drain condition remain open on the target core.
 
-### Quit and recover
+## Optional: Try the same exchange in assembly
 
-`!` restores the saved route, not the UART selector, divider, or frame. Decode is untouched. Check that the joystick behaves as it did before the session. If you interrupt BASIC with Break after setup, type `REG 11,oldroute` while that variable still holds the saved value, or use `REG 11,<recorded decimal value>` with the number from the initial printout. For setup-only use, restore the route the same way. Don’t quit while a transfer is in progress: this draft has no verified transmit-drain check and does not guarantee delivery of queued bytes.
+The [complete Z80 terminal](src/uart_term.asm) replaces interpreted polling with direct instructions. It still has to read the keyboard and draw characters. Short messages are a functional check, not a speed comparison.
 
-## Troubleshooting by symptom
+Build from the repository root with `sjasmplus`:
 
-| Symptom | Check and expected result |
-|---|---|
-| No device node | Unplug and replug the adapter. Look for its stable symlink or a newly appearing tty node; resolve access errors before testing the UART. |
-| No adapter loopback | Verify the two shells use the same node, reopen the reader, and check the adapter-only TX–RX jumper. You should get the same ten characters you sent. |
-| Only one direction works | Check both crossover legs and the common ground. Then check left-port routing, UART1 selection, decode, 8N1, no flow control, and the active timing mode’s divider. Repeat with a different payload in each direction. |
-| Garbled text | Recheck 115,200 and 8N1 at both ends, and rerun setup after changing video timing. The expected payload is literal ASCII, not nearly recognizable text. |
-| Short messages work but bursts lose bytes | Stop `cat` before opening a separate capture reader. Compare a known 1,024-byte payload with the capture byte for byte; record counts and mismatches, then repeat with and without screen rendering. Don’t assume a missing byte proves a particular FIFO size. |
+```sh
+sjasmplus --nologo --msg=war src/uart_term.asm
+```
 
-## Next stop: Z80 assembly
+The source is configured to emit `uart_term.bin`, a raw CODE binary, **not** a `.nex`. Copy it to the Next’s SD card, then use a normal NextBASIC screen with interrupts enabled for keyboard scanning. Enter:
 
-Assembly replaces BASIC’s interpreted polling and per-character dispatch with direct instructions. It doesn’t remove keyboard or screen-output costs, and it doesn’t guarantee uninterrupted reception at wire speed. The key detail is to put the **full** port address in `BC`:
+```basic
+CLEAR 32767
+LOAD "uart_term.bin" CODE 32768
+PRINT USR 32768
+```
+
+Expect the same `HELLO NEXT` and `Z` exchange. Unlike BASIC, this version displays escaped bytes in two-digit hex (`[0A]` for newline and `[00]` for zero). `!` restores the saved route and returns `0`; an immediate return of `1` means decode is disabled. If interrupted after entry has saved the route, `PRINT PEEK 32771` displays the saved byte; use it as the value in `REG 11,value`. As in BASIC, selector, frame and divider remain changed, and there is no verified drain. The build, load, launch, and return instructions are untested on the target.
+
+Here’s the core of the receive loop. Putting the full address in `BC` matters: the two ports don’t differ in their low byte.
 
 ```asm
     ld bc,$133b
@@ -124,18 +110,20 @@ Assembly replaces BASIC’s interpreted polling and per-character dispatch with 
     bit 0,a
     jr z,no_byte
     ld bc,$143b
-    in a,(c)       ; A contains the received byte, including $00
+    in a,(c)      ; A contains the received byte, including $00
 no_byte:
 ```
 
-The planned companion is `src/uart_term.asm`, with `!` as normal quit and the same route-save policy as BASIC. The planned repository-root build command is `sjasmplus --nologo --msg=war src/uart_term.asm`. The intended artifact is `uart_term.nex`, to launch by selecting it in the NextZXOS Browser after copying it to the SD card. These are planned build and launch instructions, not tested ones: neither the full assembly companion nor the standalone `src/uart_term.bas` is included in this article-only draft. No speed comparison is claimed.
+If short messages work but bursts lose bytes, stop the interactive `cat` before opening a separate host capture reader. For each direction, send a known 1,024-byte payload, capture at the receiving end and compare byte for byte. Repeat with capture-only and with screen rendering when you have a receiver that supports both. These interactive drafts don’t provide a capture-only mode. Record losses without assuming they tell you the FIFO size or prove one terminal is faster.
 
-## Pick the divider, not the CPU speed
+## Optional: Change the baud rate
 
 > [!TIP]
-> **Calculating Custom Baud Rates.** Read `NextReg 0x11 & 7` for the active timing mode. Divide its master clock by the requested baud and round to the nearest integer; then divide the master clock by that integer to get the nominal wire rate. CPU turbo is not the input, and the display cable alone doesn’t identify the timing mode. In mode 7, 27,000,000 ÷ 115,200 rounds to 234, for about 115,384.6 baud (0.160% high). At 31,250 baud the same clock gives 864 exactly.
+> **Calculating Custom Baud Rates**
+>
+> Read `NextReg 0x11 & 7` for the active video timing mode. Divide its master clock by the requested baud and round to the nearest integer. In mode 7, 27,000,000 ÷ 115,200 gives a divider of 234, or about 115,384.6 nominal baud. The CPU turbo setting isn’t the input, and the display cable alone doesn’t identify the mode.
 
-Clock reference: [Spectrum Next Explorer](https://explorer.specnext.dev/registers). Errors below are absolute and nominal, not measurements.
+The [clock table](https://explorer.specnext.dev/registers) gives the inputs below. Errors are absolute and nominal, not measurements.
 
 | Mode | Clock (Hz) | Divider at 115,200 | Error | Divider at 31,250 | Error |
 |---:|---:|---:|---:|---:|---:|
@@ -148,10 +136,8 @@ Clock reference: [Spectrum Next Explorer](https://explorer.specnext.dev/register
 | 6 | 33,000,000 | 286 | 0.160% | 1056 | 0.0000% |
 | 7 | 27,000,000 | 234 | 0.160% | 864 | 0.0000% |
 
-Write all three pieces of divider `d`, even when its top bits are zero: `0x50 | ((d >> 14) & 7)` to `0x153B`, then `d & 0x7F` and `0x80 | ((d >> 7) & 0x7F)` to `0x143B`. The BASIC listing uses the simplified form for its eight known dividers, all of which are below 16,384. Reconfigure only after traffic has stopped; the status check in this draft cannot confirm final wire idle.
+Write all three chunks of divider `d`: `0x50 | ((d >> 14) & 7)` to `0x153B`, then `d & 0x7F` and `0x80 | ((d >> 7) & 0x7F)` to `0x143B`. Don’t reconfigure during an active transfer. The 31,250 column is a preview of MIDI: getting its baud rate right doesn’t make this three-wire logic connection a MIDI electrical interface.
 
-The 31,250 column is a preview of MIDI, not a wiring recipe. Matching the rate doesn’t turn the three-wire logic connection into a MIDI electrical interface. That belongs to a separate build with independent electrical and interoperability checks.
+## Verification status
 
-## Before publication
-
-Divider arithmetic was checked for all eight modes at both rates. Target NextBASIC loading, assembly build and launch, physical pin and voltage checks, bidirectional bench runs, RX capacity and TX completion, and repeated throughput comparisons were not run. The author still needs to approve the prose and code licenses before public release.
+Draft for review. The divider values and displayed errors were recalculated, and the source links and assembly output name were checked against the draft files. BASIC loading, the assembly build and launch, electrical checks, two-way exchanges, teardown, TX completion, and throughput tests were not run. Public release also needs author-approved prose and code licenses.

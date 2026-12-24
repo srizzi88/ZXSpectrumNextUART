@@ -16,7 +16,7 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 - Working title: *Talking to the Outside World: Exploring Serial Communication on the ZX Spectrum Next*.
 - Supported path: standalone ZX Spectrum Next KS3 Issue 5, core 3.03.03, no internal Pi Zero accelerator, UART1 through the left joystick connector, verified 3.3 V USB–UART adapter, Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux. Issue 5A and older boards/cores are separate compatibility rows, not implied support.
 - `README.md`: magazine-style article. Start with first contact; save the full register and timing treatment for later.
-- `src/uart_term.bas`, `src/uart_term.asm`: runnable terminals with the same lab defaults and clearly documented lifecycle. The assembly build uses `sjasmplus`.
+- `src/uart_term.bas`, `src/uart_term.asm`: runnable terminals with the same lab defaults and clearly documented lifecycle. The assembly build uses `sjasmplus`. Generate both complete source files in the same pass as the article and publish them alongside it. Use repository-relative links to the full sources; excerpts are not substitutes.
 - `tests/verify_prescalers.py`: contributor check for the reference clock table, dividers, and displayed errors. Use a single machine-readable table in this design as the input rather than duplicating the values in the test.
 - `tests/bench-results.md` (planned): observations and release evidence; link records back here. `MIDI_INTERFACE.md` is a possible separate installment, not a prerequisite for the UART article.
 - Before public release, name explicit prose and code licenses and include the corresponding license text. Licensing decisions belong to the author.
@@ -33,7 +33,11 @@ Keep a prominent, short collaboration colophon in the article. Credit the human 
 
 ## 3. Reader experience
 
-Write a welcoming retro-maker magazine feature: practical, brisk, and playful without joking through safety instructions. Put the 3.3 V warning before any wiring. Use GitHub alerts for three sidebars: *Serial 101* (`NOTE`), *The Golden Rule of 3.3 V* (`WARNING`), and *Calculating Custom Baud Rates* (`TIP`). Give the first working exchange a visible checkpoint. Put assembly after that checkpoint and explain which costs it removes rather than promising full wire speed regardless of implementation.
+Open with the expected two-way exchange: the Pi sends `HELLO NEXT`, the words appear on the Spectrum, and a tap of `Z` on the Next sends `Z` back. Make clear this is the goal, not a recorded bench result. Reveal the surprise in the opening: the bytes travel through the joystick socket. Keep the collaboration colophon visible without interrupting the opening scene.
+
+Build the quick start around three things the reader can see: adapter-only loopback, the Next receiving a message, and the Pi receiving a reply. Give each a visible success check and put the most useful troubleshooting next to it. Put the 3.3 V warning before any wiring, keep the labeled DB-9 crossover next to the wiring step, and put the exact board and core in a compact equipment box. The first exchange must not require register tables, divider math, or assembly.
+
+After first contact, invite the reader to send `HELLO NEXT` with and without a trailing newline and compare what the terminal displays. Use the extra byte to explain how receiving data differs from choosing how to render it. Put the register map, divider math, FIFO caveats, and assembly build in optional later sections. Retain the three GitHub alert sidebars: *Serial 101* (`NOTE`), *The Golden Rule of 3.3 V* (`WARNING`), and *Calculating Custom Baud Rates* (`TIP`). Explain the costs assembly removes without promising full wire speed.
 
 ## 4. Technical reference and evidence status
 
@@ -108,10 +112,10 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 ## 5. Generated article blueprint
 
 1. Title, short magazine lead, and visible byline/AI colophon; include the single collaboration-log link allowed by §2; do not cite this design as a source.
-2. First contact: scope and bill of materials, 3.3 V warning, adapter-only loopback, labeled DB-9 crossover, terminal setup, and a short successful exchange in both directions. Use runnable NextBASIC micro-examples and link the complete terminal.
+2. First contact: scope and bill of materials, 3.3 V warning, adapter-only loopback, labeled DB-9 crossover, terminal setup, and a short successful exchange in both directions. Link [the complete NextBASIC terminal](src/uart_term.bas) at the first exchange. Give exact loading and running instructions, the quit key, and what it restores. Keep any micro-examples short and consistent with the complete source.
 3. Explain what worked: UART versus connector routing, 8N1 and crossover sidebar, CPU-side UART selection, receive-ready/TX acceptance, and the empty-read distinction. Follow with the complete BASIC walkthrough and a quit/recovery checkpoint.
 4. Troubleshooting by observable symptom: no device, no loopback, one-way link, garbled text, or dropped burst data. Give a check and an expected result for each.
-5. Assembly extension: exact assembler invocation, generated artifact, loading and launching instructions, quit control, full 16-bit I/O addresses via `BC`, and annotated polling. Compare BASIC and assembly using measured results only. Link the code rather than maintaining an independent second listing.
+5. Assembly extension: exact assembler invocation, generated artifact, loading and launching instructions, quit control, full 16-bit I/O addresses via `BC`, and annotated polling. Compare BASIC and assembly using measured results only. Link [the complete assembly source](src/uart_term.asm) here rather than maintaining an independent second listing. The build command, actual artifact and launch method must agree with the source; do not describe a `.nex` launch for a build that emits only a `.bin`. State what quitting restores.
 6. Divider sidebar: master clock, upper chunk clearing, and examples at 115,200 and 31,250. Preview MIDI as a separate electrical interface, not a TTL crossover with a different baud rate.
 
 ## 6. Re-runnable acceptance checks
@@ -120,6 +124,7 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 - **Software:** Load the BASIC file using the published instructions on target NextZXOS; verify listing syntax and actual behavior, not just line numbers. Assemble with `sjasmplus --nologo --msg=war src/uart_term.asm`; require zero errors/warnings and verify the configured program output through the listing/disassembly (e.g. `ED 91 0B A1` for `NEXTREG $0B,$A1`). Verify launch and quit, RX of `0x00`, stale divider upper bits, prior flow control enabled, and normal teardown. Document any emulator-only evidence separately.
 - **Bench:** Record board revision, core, NextZXOS, video mode, CPU speed, exact adapter, and host setup. Verify breakout continuity and signal levels, adapter loopback, bidirectional numbered or otherwise distinguishable payloads for both terminals, and return of normal joystick behavior. Resolve TX accepted versus truly idle and characterize RX capacity/status independently of screen rendering.
 - **Throughput:** Send a 1,024-byte known payload and capture it for byte-for-byte comparison; record counts, mismatches and observable overflow for BASIC and assembly. Repeat with capture-only and with screen rendering. Do not require BASIC to fail or assembly to succeed; publish only the measured outcome under stated settings. Repeat runs before making comparative claims.
+- **Reader path and companions:** Can a reader reach the first two-way exchange without a register table, divider calculation, or assembly listing? Check that both relative source links resolve, both standalone sources are complete, and all published commands match the actual artifacts. Record BASIC load, assembly build, and the two-way test for each terminal separately; mark unrun checks. If a companion is missing or stale, label the article a preview.
 - **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Review the raw `README.md` and rendered preview for citations or internal design references: only the colophon link allowed by §2 may point to this file. Check that technical links go to the underlying references or verification records. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
 - **MIDI, separate installment:** Verify nominal 31,250/8N1 setup across timing modes and measure the actual wire rate. Bench-test a verified MIDI electrical interface separately; test Note On `90 3C 7F` followed by Note Off `80 3C 00`, and check the receiver releases the note. Treat interrupt-driven assembly as future design work rather than an assumed capability of this tutorial.
 
@@ -130,12 +135,20 @@ Stages are revisitable work products, not one-time phases. Each stage can be rev
 | Stage | Depends on | Current readiness |
 |---|---|---|
 | Technical reference and lab contract | Target selection, documentation, measurements when needed | Routing/framing documented; divider math checked; core-status and physical gates open. |
-| Article and companion generation | Reference and lab contract | Blueprint revised; regenerate the article and terminals from this design. Drafting can proceed with unresolved claims omitted or labeled. |
+| Article and companion generation | Reference and lab contract | Design revised; existing article and terminal drafts have not been reconciled with this revision. Regenerate affected outputs and check companion interfaces before publication. Drafting can proceed with unresolved claims omitted or labeled. |
 | Software and hardware validation | Draft artifacts, target equipment; unresolved reference questions may be tested earlier | No compilation, target runtime, or bench test was performed in this revision. Feed findings back into §4 and regenerate downstream artifacts. |
 | Publication | Reviewed artifacts, passing applicable checks, resolved safety and core gates | Pending. |
 | MIDI continuation | Verified UART baseline and its own interface design | Optional, not a UART release dependency. |
 
 ## 8. AI collaboration and token attribution log
+
+### Design revision: story-first article and companion delivery
+
+- **Date:** December 24, 2026.
+- **Assistant/model:** Perplexity; GPT-6.2 Sol (author-supplied identifier, not independently verified).
+- **Input/output token telemetry:** Unavailable.
+- **Human direction:** Asked for a more engaging, less technical first read and an explicit requirement to deliver the BASIC and assembly sources with the article.
+- **AI contribution:** Revised the reader path, placed source links at the relevant checkpoints, and added publication checks for source completeness and consistency. Only the design was revised; article and terminal drafts have not been regenerated or validated against it.
 
 ### Design revision: generated article citation policy
 

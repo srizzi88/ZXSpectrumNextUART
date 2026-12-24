@@ -1,0 +1,16 @@
+# macOS Finder metadata and archive sidecars
+.DS_Store
+.localized
+.AppleDouble
+.LSOverride
+._*
+__MACOSX/
+
+# macOS volume metadata
+.DocumentRevisions-V100
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.fseventsd
+.VolumeIcon.icns
+.apdisk
