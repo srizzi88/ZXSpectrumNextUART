@@ -108,7 +108,7 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 ## 5. Generated article blueprint
 
 1. Title, short magazine lead, and visible byline/AI colophon; include the single collaboration-log link allowed by §2; do not cite this design as a source.
-2. First contact: scope and bill of materials, 3.3 V warning, adapter-only loopback, labeled DE-9 crossover, terminal setup, and a short successful exchange in both directions. Use runnable NextBASIC micro-examples and link the complete terminal.
+2. First contact: scope and bill of materials, 3.3 V warning, adapter-only loopback, labeled DB-9 crossover, terminal setup, and a short successful exchange in both directions. Use runnable NextBASIC micro-examples and link the complete terminal.
 3. Explain what worked: UART versus connector routing, 8N1 and crossover sidebar, CPU-side UART selection, receive-ready/TX acceptance, and the empty-read distinction. Follow with the complete BASIC walkthrough and a quit/recovery checkpoint.
 4. Troubleshooting by observable symptom: no device, no loopback, one-way link, garbled text, or dropped burst data. Give a check and an expected result for each.
 5. Assembly extension: exact assembler invocation, generated artifact, loading and launching instructions, quit control, full 16-bit I/O addresses via `BC`, and annotated polling. Compare BASIC and assembly using measured results only. Link the code rather than maintaining an independent second listing.
