@@ -23,6 +23,12 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 
 ## 2. Editorial and attribution rules
 
+### Citation policy for generated `README.md` (required)
+
+Treat `ARTICLE_DESIGN.md` as internal build instructions, not as a source to cite in the article. Do not output inline citations, footnotes, source labels, section pointers, or tool-generated citation markers that refer to this file (including aliases, attachment IDs, and links to its sections). Apply this rule throughout the published Markdown, including tables, callouts, captions, and reference lists.
+
+The sole exception is one plain repository-relative link in the collaboration colophon, such as `[Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)`. This is a provenance link, not evidence for a technical claim. When a claim needs a citation, link directly to the applicable external reference or published verification record instead. Keep unresolved claims omitted or explicitly qualified according to the existing evidence rules; removing an internal citation does not verify a claim.
+
 Keep a prominent, short collaboration colophon in the article. Credit the human author for project direction, editorial decisions, and hardware verification actually performed; credit AI assistants for drafting, technical synthesis, and audits actually performed. Link here for the detailed log. For each contribution record date, stage/deliverable, assistant/model identifier as exposed, estimated input and output tokens (or explicitly unavailable telemetry), and the human/AI split. Preserve older entries as historical records, not current validation.
 
 ## 3. Reader experience
@@ -101,7 +107,7 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 
 ## 5. Generated article blueprint
 
-1. Title, short magazine lead, and visible byline/AI colophon; link here for source and provenance.
+1. Title, short magazine lead, and visible byline/AI colophon; include the single collaboration-log link allowed by §2; do not cite this design as a source.
 2. First contact: scope and bill of materials, 3.3 V warning, adapter-only loopback, labeled DE-9 crossover, terminal setup, and a short successful exchange in both directions. Use runnable NextBASIC micro-examples and link the complete terminal.
 3. Explain what worked: UART versus connector routing, 8N1 and crossover sidebar, CPU-side UART selection, receive-ready/TX acceptance, and the empty-read distinction. Follow with the complete BASIC walkthrough and a quit/recovery checkpoint.
 4. Troubleshooting by observable symptom: no device, no loopback, one-way link, garbled text, or dropped burst data. Give a check and an expected result for each.
@@ -114,7 +120,7 @@ Expect the exact payload without an appended newline. Explain that `cat` blocks 
 - **Software:** Load the BASIC file using the published instructions on target NextZXOS; verify listing syntax and actual behavior, not just line numbers. Assemble with `sjasmplus --nologo --msg=war src/uart_term.asm`; require zero errors/warnings and verify the configured program output through the listing/disassembly (e.g. `ED 91 0B A1` for `NEXTREG $0B,$A1`). Verify launch and quit, RX of `0x00`, stale divider upper bits, prior flow control enabled, and normal teardown. Document any emulator-only evidence separately.
 - **Bench:** Record board revision, core, NextZXOS, video mode, CPU speed, exact adapter, and host setup. Verify breakout continuity and signal levels, adapter loopback, bidirectional numbered or otherwise distinguishable payloads for both terminals, and return of normal joystick behavior. Resolve TX accepted versus truly idle and characterize RX capacity/status independently of screen rendering.
 - **Throughput:** Send a 1,024-byte known payload and capture it for byte-for-byte comparison; record counts, mismatches and observable overflow for BASIC and assembly. Repeat with capture-only and with screen rendering. Do not require BASIC to fail or assembly to succeed; publish only the measured outcome under stated settings. Repeat runs before making comparative claims.
-- **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
+- **Publication:** Build/review all affected outputs from the design, check warnings and diagrams, cross-check commands with tested artifacts, and verify licenses, links, colophon, and evidence status. Review the raw `README.md` and rendered preview for citations or internal design references: only the colophon link allowed by §2 may point to this file. Check that technical links go to the underlying references or verification records. Do not label the wiring instructions hardware-verified before the bench check, or the terminal fully runnable before loading it via the published instructions.
 - **MIDI, separate installment:** Verify nominal 31,250/8N1 setup across timing modes and measure the actual wire rate. Bench-test a verified MIDI electrical interface separately; test Note On `90 3C 7F` followed by Note Off `80 3C 00`, and check the receiver releases the note. Treat interrupt-driven assembly as future design work rather than an assumed capability of this tutorial.
 
 ## 7. Dependency graph and current readiness
@@ -130,6 +136,14 @@ Stages are revisitable work products, not one-time phases. Each stage can be rev
 | MIDI continuation | Verified UART baseline and its own interface design | Optional, not a UART release dependency. |
 
 ## 8. AI collaboration and token attribution log
+
+### Design revision: generated article citation policy
+
+- **Date:** December 24, 2026.
+- **Assistant/model:** Perplexity; GPT-6.2 Sol.
+- **Input/output token telemetry:** Unavailable.
+- **Human direction:** Requested that generated article Markdown not cite `ARTICLE_DESIGN.md` and that the revision be credited here.
+- **AI contribution:** Added an explicit no-citation rule, preserved a single colophon link for attribution, and aligned the article blueprint and publication checklist with the rule. Only this design artifact was modified; `README.md` has not been regenerated or checked against the new policy.
 
 ### Design revision: technical audit integration and regeneration workflow
 
