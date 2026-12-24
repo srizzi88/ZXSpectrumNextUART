@@ -134,7 +134,7 @@ Stages are revisitable work products, not one-time phases. Each stage can be rev
 ### Design revision: technical audit integration and regeneration workflow
 
 - **Date:** December 24, 2026.
-- **Assistant/model:** Perplexity; exact underlying model version and build identifier not exposed.
+- **Assistant/model:** Perplexity; GPT-6.2 Sol.
 - **Estimated tokens (this revision only):** approximately 10,000 input/context and 5,000 output, including deliverable generation; rough estimates, not telemetry. Earlier audit usage is not included.
 - **Human direction:** Approved the technical audit changes, specified the Makefile analogy and design-first regeneration rather than downstream patching, and proposed revisitable dependency stages.
 - **AI contribution:** Integrated findings into the reference, editorial sequence and acceptance checks; made unresolved status and electrical evidence publication gates; defined regeneration and invalidation rules; preserved prior credit below. Only this design artifact was regenerated; no companion code or physical results are claimed.
