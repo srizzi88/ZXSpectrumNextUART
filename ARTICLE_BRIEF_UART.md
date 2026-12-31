@@ -1,15 +1,8 @@
-# ARTICLE_DESIGN.md — ZX Spectrum Next UART tutorial
+# Article brief — ZX Spectrum Next UART tutorial
 
-## 0. Build contract: edit the design, regenerate the outputs
+## 0. Build input
 
-This file is the tutorial’s Makefile in spirit: it declares the inputs, design rules, dependencies, and acceptance checks. It is not itself an executable build or a promise of byte-for-byte identical prose. `article-<LLM identifier>.md` is a generated publication artifact, not a second source of truth.
-
-1. Start here for every correction or design change, even if it is first noticed in `article-<LLM identifier>.md`. Record the correction in the relevant requirement, reference row, or acceptance check. Add or update evidence when the change makes a factual claim.
-2. Follow the dependency graph in §7. Revise any affected upstream design or evidence, then regenerate the affected outputs from this file and the current evidence. Do not patch the final article independently. Check both embedded listings and their instructions for drift.
-3. Review the generated diff, run the affected checks in §6, and record the results and any stale downstream work. Preserve human-approved wording where it still satisfies the design; regeneration need not rewrite unchanged sections for style.
-4. Commit the design change, regenerated outputs, and verification record together when they are ready. If only the design is ready, explicitly mark downstream outputs stale. Never silently treat a stale artifact as current.
-
-A reviewer should be able to trace every safety-sensitive instruction from the generated guide to a requirement and evidence record here. Prefer release-specific RTL, schematics, and recorded observations over older notes or prior model agreement. Do not silently promote a hypothesis to a fact; report conflicts and mark checks not run. Log contributions in §8. Model identifiers and token counts must be labeled honestly when exact telemetry is unavailable.
+Use this brief with `ARTICLE_WORKFLOW.md`. This file owns the UART article’s requirements, evidence, and release checks. The workflow owns the reusable regeneration process. Existing published articles are not changed by this migration. Historical references to `ARTICLE_DESIGN.md` in §8 are retained as written.
 
 ## 1. Scope and repository outputs
 
@@ -17,17 +10,18 @@ A reviewer should be able to trace every safety-sensitive instruction from the g
 - Supported path: standalone ZX Spectrum Next KS3 Issue 5, core 3.03.03, no internal Pi Zero accelerator, UART1 through the left joystick connector, verified 3.3 V USB–UART adapter, Raspberry Pi 5 running Raspberry Pi OS or another Debian-based Linux. Issue 5A and older boards/cores are separate compatibility rows, not implied support.
 - `article-<LLM identifier>.md`: magazine-style article. Start with first contact; save the full register and timing treatment for later.
 - Before generating an article, check what model identifier the runtime actually exposes. Propose that identifier to the user and ask them to confirm it. If the identifier is not available, say so and ask the user to supply one; if the user corrects the proposed identifier, use their replacement. Do not guess a model version or treat the assistant brand as a verified model identifier.
-- Use the exact confirmed or user-supplied filename-safe identifier in `article-<LLM identifier>.md`, without literal angle brackets or quotation marks. If it contains path separators or other unsafe filename characters, ask for a filename-safe form rather than silently changing it. Attribute the identifier honestly in the colophon and collaboration log.
 - `README.md` is the GitHub repository landing page: describe the project, link to available article variants and the design, and summarize verification status. It is not the article and is not overwritten by an article build.
 - The model-specific Markdown article is the only generated deliverable of an article build. Include both complete terminal listings and the verification status in it. Check the divider arithmetic against the machine-readable design table without shipping a test script. Do not generate separate sources, binaries, archives, or test reports for delivery. Readers may save the inline assembly listing locally to build it. Include author-approved licensing information in the article before release.
+
+- Use the exact confirmed filename-safe identifier in the article filename. If it is unsafe, ask for a replacement. Attribute it in the colophon and log.
 
 ## 2. Editorial and attribution rules
 
 ### Citation policy for generated `article-<LLM identifier>.md` (required)
 
-Treat `ARTICLE_DESIGN.md` as internal build instructions, not as a source to cite in the article. Do not output inline citations, footnotes, source labels, section pointers, or tool-generated citation markers that refer to this file (including aliases, attachment IDs, and links to its sections). Apply this rule throughout the published Markdown, including tables, callouts, captions, and reference lists.
+Treat `ARTICLE_BRIEF_UART.md` as internal build instructions, not as a source to cite in the article. Do not output inline citations, footnotes, source labels, section pointers, or tool-generated citation markers that refer to either internal input (including aliases, attachment IDs, and links to their sections). Apply this rule throughout the published Markdown, including tables, callouts, captions, and reference lists.
 
-The sole exception is one plain repository-relative link in the collaboration colophon, such as `[Detailed collaboration log](ARTICLE_DESIGN.md#8-ai-collaboration-and-token-attribution-log)`. This is a provenance link, not evidence for a technical claim. When a claim needs a citation, use a numbered marker pointing to the applicable entry in the bottom-of-page External references section. Keep unresolved claims omitted or explicitly qualified according to the existing evidence rules; removing an internal citation does not verify a claim.
+The sole exception is one plain repository-relative link in the collaboration colophon, `[Detailed collaboration log](ARTICLE_BRIEF_UART.md#8-ai-collaboration-and-token-attribution-log)`. This is a provenance link, not evidence for a technical claim. When a claim needs a citation, use a numbered marker pointing to the applicable entry in the bottom-of-page External references section. Keep unresolved claims omitted or explicitly qualified according to the existing evidence rules; removing an internal citation does not verify a claim.
 
 Keep a prominent, short collaboration colophon in the article. Credit the human author for project direction, editorial decisions, and hardware verification actually performed; credit AI assistants for drafting, technical synthesis, and audits actually performed. Link here for the detailed log. For each contribution record date, stage/deliverable, assistant/model identifier as exposed, estimated input and output tokens (or explicitly unavailable telemetry), and the human/AI split. Preserve older entries as historical records, not current validation.
 
